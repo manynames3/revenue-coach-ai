@@ -164,6 +164,42 @@ def test_recovery_configuration_error_is_explicit(client):
     assert client.post("/auth/forgot-password", json={"email": "any@example.com"}).status_code == 503
 
 
+def test_recovery_code_is_private_rotates_and_revokes_sessions(manager_client):
+    from app.models.password_reset import PasswordReset
+
+    assert manager_client.get("/auth/recovery-options").json() == {"email_enabled": False}
+    path = "/auth/recovery-code"
+    assert manager_client.post(path, json={"current_password": "incorrect"}).status_code == 400
+    response = manager_client.post(path, json={"current_password": PASSWORD})
+    assert response.headers["cache-control"] == "no-store"
+    first = response.json()["code"]
+    code = manager_client.post(path, json={"current_password": PASSWORD}).json()["code"]
+    with Session(engine) as db:
+        assert db.query(PasswordReset).one().id == token_hash(code)
+    reset = "/auth/reset-password"
+    assert manager_client.post(reset, json={"token": first, "password": PASSWORD}).status_code == 400
+    payload = {"token": code, "password": PASSWORD + "-recovered"}
+    assert manager_client.post(reset, json=payload).status_code == 200
+    assert manager_client.get("/auth/me").status_code == 401
+    assert manager_client.post(reset, json=payload).status_code == 400
+    assert manager_client.post(path, json={"current_password": payload["password"]}).status_code == 401
+    assert manager_client.post("/auth/login", json={"email": "manager@example.com",
+                                                     "password": payload["password"]}).status_code == 200
+
+
+def test_password_change_invalidates_stored_code(manager_client):
+    code = manager_client.post("/auth/recovery-code", json={"current_password": PASSWORD}).json()["code"]
+    assert manager_client.post("/auth/password", json={"current_password": PASSWORD,
+                                                       "new_password": PASSWORD + "-new"}).status_code == 200
+    assert manager_client.post("/auth/reset-password", json={"token": code, "password": PASSWORD}).status_code == 400
+
+
+def test_validation_error_does_not_echo_inputs(client):
+    result = client.post("/auth/reset-password", json={"token": "private-value", "password": PASSWORD})
+    assert result.status_code == 422
+    assert "private-value" not in result.text and PASSWORD not in result.text
+
+
 def test_rate_limit_persists_and_expired_window_resets():
     from fastapi import HTTPException
     with Session(engine) as db:

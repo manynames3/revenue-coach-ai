@@ -42,7 +42,9 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" | "invite"
     <main className="mx-auto max-w-lg px-5 py-12">
       <p className="text-xs font-semibold uppercase text-[#1684ff]">Private team workspace</p>
       <h1 className="mt-3 text-3xl font-bold leading-tight text-[#090044]">{heading}</h1>
-      <p className="mt-3 text-sm leading-6 text-[#5a5886]">Turn call evidence into focused practice and better sales conversations.</p>
+      <p className="mt-3 text-sm leading-6 text-[#5a5886]">
+        {mode === "signup" ? "Explore a sample scorecard for free. An activated paid pilot is required to process your own calls." : "Review calls, practice a response and check progress with your team."}
+      </p>
       <form onSubmit={submit} className="mt-7 space-y-5">
         <Notice message={error} />
         {mode !== "login" && <Field label="Your name"><input required maxLength={100} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={inputClass} /></Field>}

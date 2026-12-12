@@ -1,6 +1,8 @@
 import { api, apiFetch, callHref, jsonBody, uploadAudio } from "../../lib/api";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/router";
+import Link from "next/link";
+import { primaryClass, secondaryClass } from "../../components/FormUI";
 import {
   AlertTriangle,
   ArrowRight,
@@ -12,7 +14,7 @@ import {
   Upload,
   UserRound,
 } from "lucide-react";
-import type { Account, Rep, UploadUrlResponse } from "../../types";
+import type { Account, Rep } from "../../types";
 
 
 const steps = [
@@ -30,6 +32,7 @@ export default function NewCall() {
   const [currentStep, setCurrentStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [consentRequired, setConsentRequired] = useState(true);
+  const [access, setAccess] = useState<"checking" | "sample" | "active" | "error">("checking");
 
   const [form, setForm] = useState({
     rep_id: "",
@@ -71,10 +74,12 @@ export default function NewCall() {
         return r.json();
       })
       .then((payload: Account) => {
-        if (!cancelled) setConsentRequired(payload.trust_controls.recording_consent_required);
+        if (cancelled) return;
+        setConsentRequired(payload.trust_controls.recording_consent_required);
+        setAccess(payload.processing_enabled ? "active" : "sample");
       })
       .catch(() => {
-        if (!cancelled) setConsentRequired(true);
+        if (!cancelled) setAccess("error");
       });
 
     return () => {
@@ -83,6 +88,25 @@ export default function NewCall() {
   }, []);
 
   const selectedRep = useMemo(() => reps.find((rep) => rep.id === form.rep_id), [reps, form.rep_id]);
+
+  if (access === "checking") return <p role="status">Checking workspace access...</p>;
+  if (access === "error") return (
+    <div className="space-y-4">
+      <p role="alert">We couldn't confirm your call processing settings.</p>
+      <button className={secondaryClass} onClick={() => router.reload()}>Try again</button>
+    </div>
+  );
+  if (access === "sample") return (
+    <section className="mx-auto max-w-2xl py-12">
+      <Lock className="mb-4 text-[#4844d4]" aria-hidden />
+      <h1 className="text-3xl font-bold">This workspace is in sample mode</h1>
+      <p className="my-5 leading-7 text-[#525475]">Review a fictional discovery call and practice handling price objections. Your own transcripts and recordings require an activated paid pilot.</p>
+      <div className="flex flex-wrap gap-3">
+        <Link href="/welcome" className={primaryClass}>Review the sample</Link>
+        <Link href="/pilot" className={secondaryClass}>Request a pilot</Link>
+      </div>
+    </section>
+  );
 
   const canSubmit =
     status === "idle" &&

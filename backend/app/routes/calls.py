@@ -106,6 +106,7 @@ def create_call(body: CallCreate, db: Session = Depends(get_db), user: User = De
     if body.organization_id and body.organization_id != org.id:
         raise HTTPException(403, "The workspace is determined by your account.")
     accessible_rep(db, user, body.rep_id)
+    require_processing_access(org)
     if org.recording_consent_required and not body.consent_confirmed:
         raise HTTPException(400, "Confirm permission to upload and analyze this conversation.")
     consume_limit(db, f"calls:{org.id}", 300, 86400)

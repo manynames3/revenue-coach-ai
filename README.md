@@ -4,6 +4,8 @@ RevenueCoach AI helps consultative sales teams turn authorized call transcripts 
 
 [Product website](https://revenue-coach-ai.pages.dev) · [Illustrative walkthrough](https://revenue-coach-ai.pages.dev/demo)
 
+In this checkout, `/demo` lets visitors rehearse price objections, stakeholder approval and discovery without signing up. The nine scripted responses are separate from the original synthetic transcript and its fixed sample ratings. No call upload or model request is required.
+
 The public site may run an earlier release. Source documentation describes the implementation in this repository, not a guarantee that a particular deployment is active. The [May 2026 AWS shutdown record](docs/aws-shutdown-2026-05-22.md) preserves the earlier review deployment's history.
 
 ## About

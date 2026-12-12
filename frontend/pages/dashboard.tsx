@@ -1,4 +1,5 @@
 import { apiFetch, callHref } from "../lib/api";
+import Head from "next/head";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "../components/AuthContext";
@@ -177,14 +178,36 @@ export default function Dashboard() {
     );
   }
 
+  const sample = data.recent_scores.find(score => score.source_mode === "sample");
+  const focusCall = weakestDimension && data.recent_scores
+    .filter(score => score.source_mode === "model" && score.rubric_version === data.current_rubric_version &&
+      score.scores[weakestDimension.key] != null)
+    .sort((a, b) => a.scores[weakestDimension.key]! - b.scores[weakestDimension.key]!)[0];
+  const pending = user?.role === "manager" ? data.coaching.completed : data.coaching.assigned;
+  const action = pending > 0
+    ? { title: user?.role === "manager" ? "Review submitted practice" : "Finish your assigned practice",
+        detail: pending + (pending === 1 ? " exercise needs" : " exercises need") + " your attention.", href: "/practice", label: "Open practice" }
+    : focusCall && weakestDimension
+    ? { title: "Focus on " + weakestDimension.key.replaceAll("_", " "),
+        detail: "Lowest average across recent calls with the current rubric: " + formatScore(weakestDimension.average) +
+          ". Start with the lowest-scoring example.", href: callHref(focusCall.call_id), label: "Review example" }
+    : needsReview.length
+    ? { title: "Finish the call review", detail: needsReview[0].lead_name || "Open the saved call to continue.",
+        href: callHref(needsReview[0].id), label: "Open call" }
+    : !data.total_calls
+    ? { title: sample ? "Practice the price objection" : "Start with a sample conversation",
+        detail: sample ? "Explore the sample scorecard. Sample scores are excluded from your call average." : "Review a fictional call without sharing customer data.",
+        href: sample ? callHref(sample.call_id) : "/welcome", label: sample ? "Open sample" : "Get started" }
+    : null;
   return (
     <div className="mx-auto max-w-7xl space-y-6">
+      <Head><title>Coaching dashboard | RevenueCoach</title></Head>
       <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
         <div>
           <p className="text-xs font-black uppercase text-[#1684ff]">{user?.role === "manager" ? "Team workspace" : "My workspace"}</p>
           <h1 className="mt-1 text-3xl font-black text-[#090044]">Sales coaching dashboard</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-[#4c4a7d]">
-            Review call quality, surface coaching priorities, and move reps toward cleaner discovery.
+            Review recent calls and check whether practice carried over to the next conversation.
           </p>
         </div>
         <Link
@@ -196,23 +219,23 @@ export default function Dashboard() {
         </Link>
       </div>
 
-      {data.total_calls === 0 && <section className="flex flex-wrap items-center justify-between gap-4 border-y border-[#dfe4ff] py-5">
-        <div><h2 className="font-bold text-[#090044]">Start with a call, not a blank scorecard.</h2>
-          <p className="mt-1 text-sm text-[#5a5886]">Set up your team context and review a labeled sample before uploading customer data.</p></div>
-        <Link href="/welcome" className="inline-flex items-center gap-2 text-sm font-bold text-[#3d42ff]">Get started<ArrowRight className="h-4 w-4" /></Link>
+      {action && <section className="flex flex-wrap items-center justify-between gap-4 rounded-lg bg-[#100d44] p-6 text-white">
+        <div className="max-w-2xl"><h2 className="text-xl font-bold">{action.title}</h2>
+          <p className="mt-2 text-sm leading-6 text-[#d6dcff]">{action.detail}</p></div>
+        <Link href={action.href} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-[#090044]">{action.label}<ArrowRight size={16} aria-hidden /></Link>
       </section>}
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+      {data.total_calls > 0 && <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
         <StatTile label="Reps" value={data.total_reps} detail="Active sellers in review" icon={Users} />
         <StatTile label="Calls" value={data.total_calls} detail={`${activeCalls} currently processing`} icon={Clock3} />
         <StatTile label="Analyzed" value={data.analyzed_calls} detail="Scorecards completed" icon={CheckCircle2} />
         <StatTile label="Avg score" value={formatScore(data.average_score)} detail="Real calls, current rubric" icon={TrendingUp} />
-      </div>
+      </div>}
 
       <section className="border-y border-[#dfe4ff] py-5">
-        <div className="flex items-center justify-between gap-4"><h2 className="font-bold text-[#090044]">Coaching follow-through</h2>
+        <div className="flex flex-wrap items-center justify-between gap-4"><h2 className="font-bold text-[#090044]">Practice progress</h2>
           <Link href="/practice" className="inline-flex items-center gap-1 text-sm font-bold text-[#3d42ff]">Practice Lab<ArrowRight className="h-4 w-4" /></Link></div>
-        <dl className="mt-4 grid grid-cols-3 gap-4">
+        <dl className="mt-4 grid grid-cols-3 gap-2">
           {[["Assigned", data.coaching.assigned], ["Awaiting review", data.coaching.completed], ["Reviewed", data.coaching.reviewed]].map(([label, count]) =>
             <div key={label}><dt className="text-sm text-[#5a5886]">{label}</dt><dd className="mt-1 text-2xl font-bold text-[#090044]">{count}</dd></div>)}
         </dl>
@@ -227,7 +250,8 @@ export default function Dashboard() {
           </Link>)}</div>
       </section>}
 
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+      {!data.total_calls && <Link href="/demo" className="inline-flex items-center gap-2 text-sm font-semibold text-[#403ccb]">Rehearse three buyer conversations<ArrowRight size={16} aria-hidden /></Link>}
+      {(data.total_calls > 0 || data.recent_scores.length > 0) && <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
         <section className="rounded-lg border border-[#dfe4ff] bg-white shadow-[0_12px_30px_rgba(9,0,68,0.04)] xl:col-span-2">
           <div className="flex items-center justify-between border-b border-[#dfe4ff] px-5 py-4">
             <div>
@@ -275,7 +299,7 @@ export default function Dashboard() {
           )}
         </section>
 
-        <aside className="space-y-5">
+        {data.total_calls > 0 && <aside className="space-y-5">
           <section className="rounded-lg border border-[#dfe4ff] bg-white p-5 shadow-[0_12px_30px_rgba(9,0,68,0.04)]">
             <div className="flex items-start gap-3">
               <span className="flex h-10 w-10 items-center justify-center rounded-md bg-[#eef1ff] text-[#5c67ff]">
@@ -339,8 +363,8 @@ export default function Dashboard() {
               </div>
             )}
           </section>
-        </aside>
-      </div>
+        </aside>}
+      </div>}
     </div>
   );
 }

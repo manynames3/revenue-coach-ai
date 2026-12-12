@@ -136,17 +136,27 @@ def test_pilot_request_is_persisted_without_charging(client):
 
 def test_processing_approval_is_operator_only(client, monkeypatch):
     from app.config import settings
+    from app.models.organization import Organization
     from conftest import signup
     user = signup(client)
     rep = client.post("/reps", json={"name": "Trial Rep"}).json()["id"]
-    call = client.post("/calls", json={"rep_id": rep, "consent_confirmed": True,
-                                       "transcript": SAMPLE_TRANSCRIPT}).json()["id"]
     assert client.get("/account").json()["processing_enabled"] is False
     assert client.patch("/account", json={"processing_enabled": True}).status_code == 422
+    intake = {"rep_id": rep, "consent_confirmed": True}
+    assert client.post("/calls", json={**intake, "transcript": SAMPLE_TRANSCRIPT}).status_code == 403
+    assert client.post("/calls", json=intake).status_code == 403
+    assert client.get("/calls").json() == []
+    with Session(engine) as db:
+        db.get(Organization, user["organization_id"]).processing_enabled = True
+        db.commit()
+    call = client.post("/calls", json={**intake, "transcript": SAMPLE_TRANSCRIPT}).json()["id"]
+    audio_call = client.post("/calls", json=intake).json()["id"]
+    with Session(engine) as db:
+        db.get(Organization, user["organization_id"]).processing_enabled = False
+        db.commit()
     monkeypatch.setattr(settings, "mock_ai", False)
     monkeypatch.setattr(settings, "zai_api_key", "test-key-not-used")
     assert client.post(f"/calls/{call}/analyze").status_code == 403
-    audio_call = client.post("/calls", json={"rep_id": rep, "consent_confirmed": True}).json()["id"]
     assert client.post("/calls/upload-url", params={"call_id": audio_call, "file_name": "audio.mp3", "file_type": "audio/mpeg"}).status_code == 403
     assert client.post("/onboarding/sample").status_code == 200
 

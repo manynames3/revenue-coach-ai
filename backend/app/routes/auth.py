@@ -187,9 +187,36 @@ def change_password(body: PasswordChange, response: Response, db: Session = Depe
     if not verify_password(body.current_password, user.password_hash):
         raise HTTPException(400, "Current password is incorrect.")
     user.password_hash = hash_password(body.new_password)
+    db.query(PasswordReset).filter(PasswordReset.user_id == user.id).delete()
     db.query(AuthSession).filter(AuthSession.user_id == user.id).delete()
     audit(db, user, "password_changed")
     return issue_session(db, user, response)
+
+
+class RecoveryCodeRequest(BaseModel):
+    current_password: str = Field(max_length=128)
+
+
+@router.get("/recovery-options")
+def recovery_options():
+    return {"email_enabled": bool(settings.auth_email_from)}
+
+
+@router.post("/recovery-code")
+def generate_recovery_code(body: RecoveryCodeRequest, db: Session = Depends(get_db),
+                           user: User = Depends(get_current_user)):
+    consume_limit(db, f"recovery-code:{user.id}", 5, 900)
+    # Serialize replacements for this user before invalidating prior codes and links.
+    user = db.query(User).filter(User.id == user.id).populate_existing().with_for_update().one()
+    if not user.active or not verify_password(body.current_password, user.password_hash):
+        raise HTTPException(400, "Current password is incorrect.")
+    code = secrets.token_urlsafe(32)
+    expires_at = utcnow() + timedelta(days=365)
+    db.query(PasswordReset).filter(PasswordReset.user_id == user.id).delete()
+    db.add(PasswordReset(id=token_hash(code), user_id=user.id, expires_at=expires_at))
+    audit(db, user, "recovery_code_generated")
+    db.commit()
+    return {"code": code, "expires_at": expires_at}
 
 
 class ForgotPassword(BaseModel):

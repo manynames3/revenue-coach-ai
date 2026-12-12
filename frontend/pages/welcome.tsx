@@ -40,24 +40,27 @@ export default function Welcome() {
     <Head><title>Your first coaching review | RevenueCoach</title></Head>
     <div><p className="text-xs font-semibold uppercase text-[#1684ff]">Welcome, {user?.name}</p>
       <h1 className="mt-2 text-3xl font-bold text-[#090044]">Coach your first conversation</h1>
-      <p className="mt-3 max-w-2xl text-sm leading-6 text-[#5a5886]">Bring the offer, buyer, and business outcome into the review.</p></div>
+      <p className="mt-3 max-w-2xl text-sm leading-6 text-[#5a5886]">Find the moment the rep offers to change the price before asking what the buyer expected.</p></div>
     <Notice message={error} /><Notice success message={saved ? "Company context saved for future analyses." : ""} />
-    {processingEnabled === false && <section className="flex flex-wrap items-center justify-between gap-4 border-y border-[#dfe4ff] py-5">
-      <p className="max-w-xl text-sm leading-6 text-[#5a5886]">Your sample is ready. Real model and audio processing are enabled by an operator after pilot scope and payment are confirmed.</p>
-      <Link href="/pilot" className={secondaryClass}>Request a pilot<ArrowRight className="h-4 w-4" /></Link>
-    </section>}
-    {user?.role === "manager" && <form onSubmit={save} className="grid gap-5 border-y border-[#dfe4ff] py-6 sm:grid-cols-2">
+    <section className="grid gap-7 border-y border-[#dfe4ff] py-7 sm:grid-cols-2">
+      <div><PlayCircle className="h-6 w-6 text-[#4844d4]" aria-hidden /><h2 className="mt-3 text-lg font-bold">Review the sample</h2>
+        <p className="mt-2 text-sm leading-6 text-[#5a5886]">A fictional call with prewritten coaching and transcript excerpts. No setup or customer data needed.</p>
+        <button onClick={sample} disabled={busy} className={primaryClass + " mt-4"}>Open sample scorecard<ArrowRight size={16} aria-hidden /></button>
+      </div>
+      {processingEnabled !== null && <div>
+        <FilePlus2 className="h-6 w-6 text-[#4844d4]" aria-hidden /><h2 className="mt-3 text-lg font-bold">Review your own calls</h2>
+        <p className="mt-2 text-sm leading-6 text-[#5a5886]">{processingEnabled ? "Use a transcript or recording you have permission to share." : "Processing real conversations requires a paid pilot. Confirm scope and pricing before you receive an invoice."}</p>
+        <Link href={processingEnabled ? "/calls/new" : "/pilot"} className={secondaryClass + " mt-4"}>{processingEnabled ? "Add a conversation" : "Request a pilot"}</Link>
+      </div>}
+    </section>
+    <p className="text-sm leading-6 text-[#454765]">
+      Protect your account before signing out. <Link href="/account?tab=privacy" className="font-semibold text-[#403ccb] underline">Set up a single-use recovery code</Link>
+    </p>
+    {user?.role === "manager" && processingEnabled !== null && <form onSubmit={save} className="grid gap-5 sm:grid-cols-2">
+      <h2 className="text-lg font-bold sm:col-span-2">Company context for future calls (optional)</h2>
       {Object.entries({ offer: "What do you sell?", buyer: "Who buys it?", deal_value: "Typical deal value", success_metric: "What would a successful pilot improve?" }).map(([key, label]) =>
         <Field key={key} label={label}><textarea maxLength={2000} rows={3} className={inputClass} value={context[key] || ""} onChange={(e) => setContext({ ...context, [key]: e.target.value })} /></Field>)}
       <button disabled={busy} className={secondaryClass + " w-fit"}><Save className="h-4 w-4" />Save company context</button>
     </form>}
-    <section className="grid gap-7 sm:grid-cols-2">
-      <div><PlayCircle className="h-6 w-6 text-[#5c67ff]" /><h2 className="mt-3 text-lg font-bold">Review the sample</h2>
-        <p className="mt-2 text-sm leading-6 text-[#5a5886]">An illustrative discovery call with predefined, source-verified coaching. No customer data or AI charge.</p>
-        <button onClick={sample} disabled={busy} className={primaryClass + " mt-4"}>Open sample scorecard<ArrowRight className="h-4 w-4" /></button></div>
-      <div><FilePlus2 className="h-6 w-6 text-[#5c67ff]" /><h2 className="mt-3 text-lg font-bold">Review your next call</h2>
-        <p className="mt-2 text-sm leading-6 text-[#5a5886]">Upload an authorized transcript or audio recording. Real scoring requires an active model provider.</p>
-        <Link href="/calls/new" className={secondaryClass + " mt-4"}>Add a conversation<ArrowRight className="h-4 w-4" /></Link></div>
-    </section>
   </div>;
 }

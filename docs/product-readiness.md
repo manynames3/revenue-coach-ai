@@ -13,6 +13,8 @@ The application implements private workspaces, verified excerpts, configurable r
 
 No AWS or Pages resources are created by these instructions automatically. Enable paid infrastructure/provider usage only with an approved budget.
 
+For sample-only operation, leave the worker unscheduled, real processing off and email recovery unconfigured. The synthetic scorecard runs inline. This avoids polling a sleeping database but also suspends automated retention and expired-row cleanup. Review historical data and resolve retention before enabling the worker. For real processing, provision the operator's Z.AI key in AWS Secrets Manager at `revenue-coach-ai/zai-api-key` and inject it securely into the API and worker as `ZAI_API_KEY` at deployment. Storing the secret alone does not activate scoring.
+
 ### Backend Configuration
 
 ```dotenv
@@ -63,12 +65,16 @@ If it differs, reconcile it deliberately before stamping. Imported legacy seats 
 
 ## Launch Checks
 
+- Load `/`, `/demo`, `/pilot` and `/privacy` directly on the production hostname. Verify `/api/pilots/offer` returns JSON and anonymous `/api/auth/me` returns 401, not a static HTML fallback.
+- Try a demo reply, retry it, switch scenarios and restart. Confirm the original transcript and scores stay unchanged. The practice choices are local to the page, not saved coaching assignments.
+- In a disposable preview environment, exercise a failed offer lookup, retry without losing form fields and submit a test request. Verify it appears exactly once in the operator queue. Do not use real buyer information.
+- A sample-only workspace should reach its sample scorecard without completing company context. Opening call intake should explain the pilot requirement before collecting a transcript.
 - Anonymous requests cannot read calls, reps, account data, or assignments.
 - A second workspace cannot read/delete a first workspace's call, even with a known ID.
 - A rep sees only their own records; a suspended seat loses existing sessions.
-- Invitations/recovery links expire and cannot be reused. Confirm recovery delivery with a test account.
+- Invitations, recovery codes and reset links expire and cannot be reused. Account > Privacy issues one backup code after re-authentication. It expires after one year; replacement or a password change invalidates it. Only a hash is stored. Leave `AUTH_EMAIL_FROM` unset until SES production access and the sender are approved; verify delivery before advertising it.
 - An intake without required consent is rejected. Uploaded object keys cannot be substituted across calls.
-- With real scoring disabled, a saved transcript produces an explicit error, not a scorecard.
+- Without pilot approval, the API rejects new real calls before storage. With scoring unavailable, an already saved transcript produces an explicit error, not a scorecard.
 - With an approved provider budget, verify one real transcript: excerpt quotes, role/timestamp provenance, rubric total, null categories, and persisted snapshot.
 - In an approved AWS test bucket, verify one audio upload, transcription timing/speaker labels, cleanup under redaction, and cleanup failure/retry.
 - Stop or interrupt a test worker and confirm the job is reclaimed or fails visibly after bounded attempts.
@@ -124,4 +130,6 @@ For a real 30-day pilot, record the starting rubric version and call-review rout
 
 ## Verified Locally
 
-The implementation was checked with isolated SQLite and PostgreSQL databases, migration upgrade/downgrade/reapply, backend regression tests (60 passed on each database), frontend proxy tests (5 passed), TypeScript, and static export of all 18 routes. Next.js 16.4.3 resolves the critical production advisory; the production audit now reports zero vulnerabilities. The full audit still reports three moderate issues in the Tailwind 3 development dependency chain; its automatic fix requires a breaking Tailwind 4 migration, which was not applied. Next.js also warns that React 18 support will be removed in Next.js 17. Browser QA verified signup, company context, the synthetic sample scorecard, mobile navigation, and no horizontal overflow at 320px and 390px. Screenshot capture timed out in the browser tool, so this was not a visual screenshot review. Live model/AWS processing, SES delivery, cloud deployment, and real customer outcomes require the configured launch checks above.
+Earlier backend validation covered isolated SQLite and PostgreSQL databases, migration upgrade/downgrade/reapply and 60 regression tests on each database. Frontend tests cover the same-origin proxy and compare the public demo with the synthetic workspace example. Run `npm test`, `npm run build` and `npm audit --omit=dev` in `frontend` for each candidate. React 18 support is deprecated in Next.js 16; plan a React upgrade before moving to Next.js 17.
+
+Local browser checks using simulated API responses are not proof of live model processing, email delivery, retention cleanup or payment. Verify these separately before onboarding a paying team.

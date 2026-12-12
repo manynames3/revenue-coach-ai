@@ -28,3 +28,36 @@ textarea {
 ::selection {
   @apply bg-[#dfe4ff] text-[#090044];
 }
+
+.call-hero {
+  background: #ebf1f8 url("/sales-call.webp") 68% 36% / cover no-repeat;
+}
+
+.call-intro {
+  width: 53%;
+  padding: 4.5rem 0;
+}
+
+.call-intro h1 {
+  line-height: 1.08;
+}
+
+@media (min-width: 1700px) {
+  .call-intro { padding-block: 6rem; }
+}
+
+@media (max-width: 1023px) {
+  .call-intro { padding-block: 3rem; }
+}
+
+@media (max-width: 767px) {
+  .call-hero { background-image: none; }
+  .call-intro { width: 100%; padding-block: 2rem 1.5rem; }
+  .call-hero::after {
+    content: "";
+    display: block;
+    height: 12rem;
+    background: url("/sales-call.webp") 94% 32% / cover no-repeat;
+  }
+  input, select, textarea { font-size: 16px !important; }
+}

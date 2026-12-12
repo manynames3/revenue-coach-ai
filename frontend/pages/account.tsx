@@ -1,4 +1,6 @@
 import Head from "next/head";
+import { useRouter } from "next/router";
+import RecoveryCode from "../components/RecoveryCode";
 import { useEffect, useState } from "react";
 import { Copy, Loader2, Plus, Save, Trash2, UserPlus } from "lucide-react";
 import { useAuth } from "../components/AuthContext";
@@ -14,6 +16,10 @@ export default function AccountPage() {
   const { user, establish } = useAuth();
   const [account, setAccount] = useState<Account | null>(null);
   const [tab, setTab] = useState<Tab>("rubric");
+  const router = useRouter();
+  useEffect(() => {
+    if (router.query.tab === "privacy") setTab("privacy");
+  }, [router.query.tab]);
   const [invites, setInvites] = useState<Invite[]>([]);
   const [events, setEvents] = useState<Event[]>([]);
   const [inviteEmail, setInviteEmail] = useState("");
@@ -148,6 +154,7 @@ export default function AccountPage() {
           <button className={secondaryClass} disabled={busy} onClick={() => revoke(item.id)}>Revoke</button></div>)}</section>}
     </div>}
     {tab === "privacy" && <div className="space-y-8">
+      <RecoveryCode />
       <form onSubmit={save} className="max-w-2xl space-y-5"><h2 className="text-lg font-bold">Conversation data policy</h2>
         <fieldset disabled={!editable || busy} className="space-y-5">
           <Field label="Delete conversations after this many days"><input required type="number" min={1} max={3650} className={inputClass} value={account.trust_controls.data_retention_days} onChange={(e) => setAccount({ ...account, trust_controls: { ...account.trust_controls, data_retention_days: Number(e.target.value) } })} /></Field>
