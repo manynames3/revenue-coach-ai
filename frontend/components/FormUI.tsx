@@ -38,12 +38,13 @@ export function PublicHeader() {
           {open ? <X /> : <Menu />}
         </button>
         <nav id="website-nav" aria-label="Website" onClick={() => setOpen(false)}
-          className={(open ? "flex" : "hidden") + " w-full flex-col gap-1 text-sm font-semibold lg:flex lg:w-auto lg:flex-row lg:items-center lg:gap-8"}>
+          className={(open ? "flex" : "hidden") + " w-full flex-col gap-1 text-sm font-semibold lg:flex lg:w-auto lg:flex-row lg:items-center lg:gap-4 xl:gap-7"}>
           <Link className="py-3 hover:underline" href="/#workflow">How it works</Link>
+          <Link className="py-3 hover:underline" href="/#playbook">Playbook</Link>
           <Link className="py-3 hover:underline" href="/demo">Interactive demo</Link>
           <Link className="py-3 hover:underline" href="/privacy">Data &amp; privacy</Link>
           <Link className="py-3 hover:underline lg:ml-6" href={user ? "/dashboard" : "/login"}>{user ? "Dashboard" : "Sign in"}</Link>
-          <Link href="/pilot" className={primaryClass}>Request a pilot <ArrowRight size={16} aria-hidden /></Link>
+          <Link href="/pilot" className={primaryClass}>Request a quote <ArrowRight size={16} aria-hidden /></Link>
         </nav>
       </div>
     </header>

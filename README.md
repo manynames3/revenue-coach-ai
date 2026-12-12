@@ -4,7 +4,7 @@ RevenueCoach AI helps consultative sales teams turn authorized call transcripts 
 
 [Product website](https://revenue-coach-ai.pages.dev) · [Illustrative walkthrough](https://revenue-coach-ai.pages.dev/demo)
 
-In this checkout, `/demo` lets visitors rehearse price objections, stakeholder approval and discovery without signing up. The nine scripted responses are separate from the original synthetic transcript and its fixed sample ratings. No call upload or model request is required.
+In [the demo](https://revenue-coach-ai.pages.dev/demo), visitors can write a reply or choose from nine scripted responses across price objections, stakeholder approval and discovery. Local wording checks guide a second turn and compare retries. The fictional buyer replies and illustrative point breakdowns are not model predictions. Practice text and draft edits are not submitted to the server.
 
 The public site may run an earlier release. Source documentation describes the implementation in this repository, not a guarantee that a particular deployment is active. The [May 2026 AWS shutdown record](docs/aws-shutdown-2026-05-22.md) preserves the earlier review deployment's history.
 
@@ -32,6 +32,7 @@ Built for sales managers, enablement leads, and high-ticket sellers who need spe
 - Durable background work: idempotent jobs use database leases and bounded retries. Transcription polling and retention continue without an open browser.
 - Privacy enforcement: consent is checked at intake; optional contact-pattern redaction happens before call persistence and model processing. Cleanup errors preserve records for retry.
 - Coaching follow-through: assignment, practice submission, manager review, and same-rep/same-rubric skill comparisons are persisted.
+- Deal recovery: review the evidence behind a score, edit follow-up drafts locally, and mark one call per deal as open, won or lost. The dashboard divides wins by wins plus losses, excluding samples and unclassified notes. These are self-reported outcomes, not CRM-verified revenue.
 - Measured pilot feedback: manager usefulness ratings and reported review time exclude synthetic and legacy scorecards. Offline evaluation compares saved outputs with human labels.
 
 ## Architecture

@@ -206,6 +206,25 @@ def confirm_consent(call_id: str, body: ConsentConfirmation, db: Session = Depen
     return call
 
 
+class OutcomeUpdate(BaseModel):
+    outcome: Literal["won", "lost", "open"] | None
+    previous: str | None = Field(max_length=1000)
+
+
+@router.patch("/{call_id}/outcome")
+def update_outcome(call_id: str, body: OutcomeUpdate, db: Session = Depends(get_db),
+                   user: User = Depends(get_current_user)):
+    call = scoped_calls(db, user).filter(Call.id == call_id).with_for_update(of=Call).first()
+    if not call:
+        raise HTTPException(404, "Call not found.")
+    if call.outcome != body.previous:
+        raise HTTPException(409, "This outcome changed. Refresh the call before saving.")
+    call.outcome = body.outcome
+    audit(db, user, "call_outcome_updated", {"call_id": call.id, "outcome": body.outcome})
+    db.commit()
+    return {"outcome": body.outcome}
+
+
 @router.delete("/{call_id}", status_code=204)
 def delete_call(call_id: str, db: Session = Depends(get_db), user: User = Depends(manager)):
     call = accessible_call(db, user, call_id)

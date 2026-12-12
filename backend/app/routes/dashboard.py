@@ -39,7 +39,14 @@ def dashboard_overview(db: Session = Depends(get_db), user: User = Depends(get_c
     review_time = feedback.with_entities(func.avg(CallAnalysis.review_seconds)).scalar()
     comparisons = drills.filter(CoachingAssignment.verified_score.is_not(None)).order_by(
         CoachingAssignment.reviewed_at.desc()).limit(20).all()
+    outcomes = {"won": 0, "lost": 0, "open": 0}
+    counts = (scoped_calls(db, user).filter(Call.is_sample.is_(False), Call.outcome.in_(list(outcomes)))
+              .with_entities(Call.outcome, func.count(Call.id)).group_by(Call.outcome))
+    outcomes.update(dict(counts.all()))
+    closed = outcomes["won"] + outcomes["lost"]
+    outcomes["win_rate"] = round(100 * outcomes["won"] / closed, 1) if closed else None
     return {"total_reps": reps.count(), "total_calls": scoped_calls(db, user).filter(Call.is_sample.is_(False)).count(),
+            "outcomes": outcomes,
             "analyzed_calls": real.count(), "average_score": round(float(avg), 1) if avg is not None else None,
             "top_rep_name": None, "top_rep_score": None, "recent_scores": recent_scores, "current_rubric_version": version,
             "coaching": {"assigned": drills.filter(CoachingAssignment.state == "assigned").count(),

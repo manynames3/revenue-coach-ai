@@ -35,7 +35,7 @@ textarea {
 
 .call-intro {
   width: 53%;
-  padding: 4.5rem 0;
+  padding: 3.5rem 0;
 }
 
 .call-intro h1 {
@@ -43,11 +43,12 @@ textarea {
 }
 
 @media (min-width: 1700px) {
-  .call-intro { padding-block: 6rem; }
+  .call-intro { padding-block: 5rem; }
 }
 
 @media (max-width: 1023px) {
   .call-intro { padding-block: 3rem; }
+  .call-hero { background-position: 59% 36%; }
 }
 
 @media (max-width: 767px) {
@@ -56,7 +57,7 @@ textarea {
   .call-hero::after {
     content: "";
     display: block;
-    height: 12rem;
+    height: 10rem;
     background: url("/sales-call.webp") 94% 32% / cover no-repeat;
   }
   input, select, textarea { font-size: 16px !important; }

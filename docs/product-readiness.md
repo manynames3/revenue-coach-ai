@@ -66,7 +66,8 @@ If it differs, reconcile it deliberately before stamping. Imported legacy seats 
 ## Launch Checks
 
 - Load `/`, `/demo`, `/pilot` and `/privacy` directly on the production hostname. Verify `/api/pilots/offer` returns JSON and anonymous `/api/auth/me` returns 401, not a static HTML fallback.
-- Try a demo reply, retry it, switch scenarios and restart. Confirm the original transcript and scores stay unchanged. The practice choices are local to the page, not saved coaching assignments.
+- Try both demo modes, retry a reply, follow up, switch scenarios and restart. Confirm the original transcript and scores stay unchanged. The wording rules only recognize selected English phrases; they cannot infer intent. Practice text and draft edits are local to the page, not saved assignments.
+- Mark a sample outcome and confirm it is excluded from reporting. Use one call per real deal for results: there is no automatic deduplication. Replacing a prior free-text outcome requires confirmation. Check that a conflicting edit is rejected.
 - In a disposable preview environment, exercise a failed offer lookup, retry without losing form fields and submit a test request. Verify it appears exactly once in the operator queue. Do not use real buyer information.
 - A sample-only workspace should reach its sample scorecard without completing company context. Opening call intake should explain the pilot requirement before collecting a transcript.
 - Anonymous requests cannot read calls, reps, account data, or assignments.

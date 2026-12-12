@@ -232,6 +232,15 @@ export default function Dashboard() {
         <StatTile label="Avg score" value={formatScore(data.average_score)} detail="Real calls, current rubric" icon={TrendingUp} />
       </div>}
 
+      {data.total_calls > 0 && data.outcomes && <section className="border-t border-[#dfe4ff] pt-5">
+        <h2 className="font-bold">Reported deal outcomes</h2>
+        <p className="mt-2 text-sm leading-6 text-[#525475]">All recorded calls except samples. Win rate is wins divided by wins plus losses. Mark one call per deal to avoid counting it twice.</p>
+        <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+          {[["Won", data.outcomes.won], ["Lost", data.outcomes.lost], ["Open", data.outcomes.open],
+            ["Win rate", data.outcomes.win_rate === null ? "No closed deals" : data.outcomes.win_rate + "%"]].map(([label, value]) =>
+            <div key={label}><dt className="text-sm text-[#525475]">{label}</dt><dd className="mt-1 text-xl font-bold">{value}</dd></div>)}
+        </dl>
+      </section>}
       <section className="border-y border-[#dfe4ff] py-5">
         <div className="flex flex-wrap items-center justify-between gap-4"><h2 className="font-bold text-[#090044]">Practice progress</h2>
           <Link href="/practice" className="inline-flex items-center gap-1 text-sm font-bold text-[#3d42ff]">Practice Lab<ArrowRight className="h-4 w-4" /></Link></div>

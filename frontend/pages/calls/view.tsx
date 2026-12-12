@@ -4,6 +4,7 @@ import { useRouter } from "next/router";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, Loader2, RefreshCw, Target, ThumbsUp, Trash2 } from "lucide-react";
 import ScoreCard from "../../components/ScoreCard";
+import CallOutcome from "../../components/CallOutcome";
 import { useAuth } from "../../components/AuthContext";
 import { Field, inputClass, Notice, primaryClass, secondaryClass } from "../../components/FormUI";
 import { api, jsonBody, uploadAudio } from "../../lib/api";
@@ -139,7 +140,8 @@ export default function CallDetail() {
       <Field label="Upload or retry audio"><input type="file" accept="audio/*" disabled={busy} className={inputClass} onChange={(e) => replaceAudio(e.target.files?.[0])} /></Field>
       <p className="mt-2 text-xs text-[#5a5886]">MP3, M4A, WAV, or WebM, up to 100 MB.</p>
     </section>}
-    {call.analysis && <ScoreCard analysis={call.analysis} onEvidenceSelect={selectEvidence} />}
+    <CallOutcome key={call.id} call={call} />
+    {call.analysis && <ScoreCard key={call.analysis.id} analysis={call.analysis} onEvidenceSelect={selectEvidence} />}
     {user?.role === "manager" && call.analysis && call.analysis.source_mode !== "legacy" && <section className="border-y border-[#dfe4ff] py-6">
       <h2 className="flex items-center gap-2 text-lg font-bold"><ThumbsUp className="h-5 w-5 text-[#5c67ff]" />Was this useful for coaching?</h2>
       <form onSubmit={saveFeedback} className="mt-4 flex flex-wrap items-end gap-4">

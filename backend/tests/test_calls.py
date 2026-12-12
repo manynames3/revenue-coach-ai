@@ -24,6 +24,29 @@ def create_call(client, rep_id, **changes):
     return response.json()
 
 
+def test_outcomes_exclude_samples_unclassified_and_open_from_win_rate(manager_client, rep_id):
+    def totals():
+        return manager_client.get("/dashboard/overview").json()["outcomes"]
+
+    def save(call_id, value, previous=None):
+        return manager_client.patch(f"/calls/{call_id}/outcome", json={"outcome": value, "previous": previous})
+
+    sample = manager_client.post("/onboarding/sample").json()["call_id"]
+    assert save(sample, "won").status_code == 200
+    first = create_call(manager_client, rep_id, outcome="Follow up")["id"]
+    assert save(first, "won").status_code == 409
+    second = create_call(manager_client, rep_id)["id"]
+    assert save(second, "open").status_code == 200
+    assert totals() == {"won": 0, "lost": 0, "open": 1, "win_rate": None}
+    assert save(first, "won", "Follow up").status_code == 200
+    assert totals()["win_rate"] == 100
+    assert save(second, "unknown", "open").status_code == 422
+    assert save(second, "lost", "open").status_code == 200
+    assert totals() == {"won": 1, "lost": 1, "open": 0, "win_rate": 50}
+    assert save(first, None, "won").status_code == 200
+    assert totals()["win_rate"] == 0
+
+
 def test_sample_is_labeled_grounded_idempotent_and_excluded_from_real_metrics(manager_client):
     client = manager_client
     first = client.post("/onboarding/sample").json()["call_id"]

@@ -42,13 +42,19 @@ export default function Pilot() {
         <h1 className="mt-3 text-4xl font-bold leading-tight">Pick one sales habit to change in 30 days.</h1>
         <p className="mt-5 text-base leading-8 text-[#5a5886]">For example, how often does your team ask about a price objection before offering a discount? Start with a few calls, practice the question and compare later conversations against the same criteria.</p>
         <p className="mt-6 text-xl font-bold">{offer?.price_usd !== null && offer?.price_usd !== undefined ? new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(offer.price_usd) + " per pilot" : "A team-specific quote before you commit"}</p>
-        <p className="mt-2 text-sm leading-6 text-[#5a5886]">Scope and pricing are confirmed before an invoice. Submitting this form does not charge you or start a subscription.</p>
+        <p className="mt-2 text-sm leading-6 text-[#5a5886]">Your quote depends on team size and call volume. Confirm the number of calls, data policy and start date before invoicing. No charge today or automatic renewal.</p>
         <ul className="mt-6 space-y-3">{(offer?.includes || ["Team workspace and rubric setup", "Source-backed call scorecards", "Practice assignments and manager reviews", "End-of-pilot review"]).map((item) =>
           <li key={item} className="flex gap-3 text-sm leading-6"><CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />{item}</li>)}</ul>
-        <p className="mt-6 text-sm leading-6 text-[#5a5886]">Best suited to managers coaching small teams selling high-ticket services. We agree on a measurable coaching goal at the start.</p>
+        <h2 className="mt-7 font-bold">Example 30-day plan</h2>
+        <ol className="mt-3 space-y-3 text-sm leading-6 text-[#525475]">
+          <li><strong>Week 1:</strong> Define what a good response sounds like. Count how often reps clarify price concerns before offering a concession.</li>
+          <li><strong>Weeks 2 and 3:</strong> Assign short practice exercises and review the replies together.</li>
+          <li><strong>Week 4:</strong> Check later calls against the same criteria. Review changes alongside reported outcomes, without assuming one caused the other.</li>
+        </ol>
       </div>
       <section className="rounded-lg border border-[#dfe4ff] bg-white p-6">
-        <h2 className="mb-3 text-xl font-bold">{confirmation ? "Request received" : "Request your pilot"}</h2>
+        <h2 className="mb-3 text-xl font-bold">{confirmation ? "Request received" : "Request a pilot quote"}</h2>
+        {!confirmation && <p className="mb-3 text-sm leading-6 text-[#525475]">We’ll use your work email to discuss scope. Real call processing is off until your pilot is approved and activated.</p>}
         {!offer && !error && <p role="status" className="text-sm">Checking pilot details...</p>}
         {!offer && error && <><Notice message={error} /><button className="mt-2 py-2 text-sm font-semibold underline" onClick={() => setAttempt(attempt + 1)}>Retry pricing</button></>}
         {confirmation ? <Notice success message={confirmation} /> : <form onSubmit={submit} className="mt-5 space-y-4">
@@ -59,7 +65,7 @@ export default function Pilot() {
           <Field label="What do you need to improve?"><textarea required minLength={10} maxLength={2000} rows={4} className={inputClass} value={form.goal} onChange={(e) => setForm({ ...form, goal: e.target.value })} /></Field>
           <p className="text-xs leading-5 text-[#5a5886]">Your details will be used to discuss this request. Leave out transcripts and sensitive information. <Link className="underline" href="/privacy">Data and privacy</Link></p>
           {offer && <Notice message={error} />}
-          <button disabled={busy || !offer} className={primaryClass + " w-full"}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}Request pilot</button>
+          <button disabled={busy || !offer} className={primaryClass + " w-full"}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}Request my quote</button>
         </form>}
         {confirmation && <Link href="/demo" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#403ccb]">Practice with a sample call <ArrowRight size={16} aria-hidden /></Link>}
       </section>

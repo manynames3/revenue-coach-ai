@@ -4,13 +4,13 @@ import {
   BarChart3,
   Brain,
   CheckCircle2,
-  Clipboard,
   FileText,
   Mail,
   MessageSquareText,
   ShieldQuestion,
   Target,
 } from "lucide-react";
+import RecoveryDraft from "./RecoveryDraft";
 import type { Analysis, SalesPsychology } from "../types";
 
 type TabKey = "overview" | "evidence" | "psychology" | "objections" | "followup";
@@ -20,7 +20,7 @@ const tabs: Array<{ key: TabKey; label: string; icon: typeof BarChart3 }> = [
   { key: "evidence", label: "Evidence", icon: FileText },
   { key: "psychology", label: "Psychology", icon: Brain },
   { key: "objections", label: "Objections", icon: ShieldQuestion },
-  { key: "followup", label: "Follow-up", icon: Mail },
+  { key: "followup", label: "Deal recovery", icon: Mail },
 ];
 
 function formatLabel(label: string) {
@@ -188,6 +188,7 @@ export default function ScoreCard({ analysis, onEvidenceSelect }: { analysis: An
           return (
             <button
               key={tab.key}
+              aria-pressed={active}
               onClick={() => setActiveTab(tab.key)}
               className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-md px-3 text-sm font-black transition-colors ${
                 active ? "bg-[#090044] text-white" : "text-[#5a5886] hover:bg-[#eef1ff] hover:text-[#090044]"
@@ -204,11 +205,24 @@ export default function ScoreCard({ analysis, onEvidenceSelect }: { analysis: An
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
           <section className="rounded-lg border border-[#dfe4ff] bg-white p-5">
             <SectionHeader title="Team rubric" icon={BarChart3} />
+            {analysis.rubric_snapshot && <p className="mb-4 text-xs leading-5 text-[#525475]">
+              Overall score = sum of each observed score times its weight, divided by the total observed weight. Unobserved skills don't count.
+            </p>}
             <div className="space-y-3">
               {sortedScores.length > 0 ? (
                 sortedScores.map(([key, value]) => <div key={key}>
                   {value === null ? <p className="text-sm font-semibold text-[#5a5886]">{formatLabel(key)}: not observed</p> :
                     <ScoreBar label={analysis.rubric_snapshot?.score_categories.find((category) => category.key === key)?.label || key} value={value} />}
+                  {analysis.rubric_snapshot?.score_categories.filter(c => c.key === key).map(category =>
+                    <details key={key} className="mt-2 text-xs leading-5 text-[#525475]">
+                      <summary className="cursor-pointer font-semibold text-[#403ccb]">Scoring criteria · Weight {category.weight}%</summary>
+                      <p className="mt-2"><strong>Low:</strong> {category.low_anchor}</p>
+                      <p className="mt-2"><strong>High:</strong> {category.high_anchor}</p>
+                      {analysis.evidence.filter(item => item.score_area === key).map((item, index) =>
+                        <button key={index} className="mt-2 text-left text-[#403ccb] underline" onClick={() => onEvidenceSelect?.(item.segment_id)}>
+                          {item.timestamp} {item.speaker}: &ldquo;{item.quote}&rdquo;
+                        </button>)}
+                    </details>)}
                   {analysis.score_reasons?.[key] && <p className="mt-2 text-xs leading-5 text-[#5a5886]">{analysis.score_reasons[key]}</p>}
                 </div>)
               ) : (
@@ -340,49 +354,22 @@ export default function ScoreCard({ analysis, onEvidenceSelect }: { analysis: An
       )}
 
       {activeTab === "followup" && (
-        <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-          <section className="rounded-lg border border-[#dfe4ff] bg-white p-5">
-            <SectionHeader title="Follow-up SMS" icon={MessageSquareText} />
-            {analysis.follow_up_sms ? (
-              <>
-                <div className="rounded-lg border border-[#dfe4ff] bg-[#fbfcff] p-4 text-sm leading-6 text-[#4c4a7d]">
-                  {analysis.follow_up_sms}
-                </div>
-                <button
-                  onClick={() => navigator.clipboard.writeText(analysis.follow_up_sms || "")}
-                  className="mt-4 inline-flex h-9 items-center gap-2 rounded-md border border-slate-300 px-3 text-sm font-bold text-[#4c4a7d] hover:bg-[#fbfcff]"
-                >
-                  <Clipboard className="h-4 w-4" aria-hidden="true" />
-                  Copy SMS
-                </button>
-              </>
-            ) : (
-              <EmptyPanel text="No SMS draft returned." />
-            )}
-          </section>
-
-          <section className="rounded-lg border border-[#dfe4ff] bg-white p-5">
-            <SectionHeader title="Follow-up email" icon={Mail} />
-            {analysis.follow_up_email ? (
-              <>
-                <p className="text-xs font-black uppercase text-[#5a5886]">Subject</p>
-                <p className="mt-1 text-sm font-black text-[#090044]">{analysis.follow_up_email.subject}</p>
-                <div className="mt-4 whitespace-pre-wrap rounded-lg border border-[#dfe4ff] bg-[#fbfcff] p-4 text-sm leading-6 text-[#4c4a7d]">
-                  {analysis.follow_up_email.body}
-                </div>
-                <button
-                  onClick={() => navigator.clipboard.writeText(analysis.follow_up_email?.body || "")}
-                  className="mt-4 inline-flex h-9 items-center gap-2 rounded-md border border-slate-300 px-3 text-sm font-bold text-[#4c4a7d] hover:bg-[#fbfcff]"
-                >
-                  <Clipboard className="h-4 w-4" aria-hidden="true" />
-                  Copy email
-                </button>
-              </>
-            ) : (
-              <EmptyPanel text="No email draft returned." />
-            )}
-          </section>
-        </div>
+        <section className="space-y-6">
+          <h2 className="text-xl font-bold">Plan your next conversation</h2>
+          {analysis.sales_psychology && <PsychologySummary psychology={analysis.sales_psychology} />}
+          {analysis.sales_psychology?.better_questions?.[0] &&
+            <p className="text-sm leading-6"><strong>Ask next:</strong> {analysis.sales_psychology.better_questions[0].suggested_question}</p>}
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+            <div className="rounded-lg border border-[#dfe4ff] bg-white p-5">
+              <SectionHeader title="Follow-up email" icon={Mail} />
+              {analysis.follow_up_email ? <RecoveryDraft {...analysis.follow_up_email} /> : <EmptyPanel text="No email draft returned." />}
+            </div>
+            <div className="rounded-lg border border-[#dfe4ff] bg-white p-5">
+              <SectionHeader title="Follow-up SMS" icon={MessageSquareText} />
+              {analysis.follow_up_sms ? <RecoveryDraft body={analysis.follow_up_sms} /> : <EmptyPanel text="No SMS draft returned." />}
+            </div>
+          </div>
+        </section>
       )}
     </div>
   );

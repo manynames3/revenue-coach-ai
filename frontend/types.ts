@@ -172,6 +172,7 @@ export interface Account {
 }
 
 export interface DashboardOverview {
+  outcomes: { won: number; lost: number; open: number; win_rate: number | null };
   total_reps: number;
   total_calls: number;
   analyzed_calls: number;

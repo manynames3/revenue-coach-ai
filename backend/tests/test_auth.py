@@ -58,6 +58,7 @@ def test_tenants_cannot_read_or_write_each_others_records(manager_client, rep_id
         signup(other, "other@example.com")
         assert other.get("/calls").json() == []
         assert other.get(f"/calls/{call['id']}").status_code == 404
+        assert other.patch(f"/calls/{call['id']}/outcome", json={"outcome": "won", "previous": None}).status_code == 404
         assert other.delete(f"/calls/{call['id']}").status_code == 404
         assert other.post(f"/calls/{call['id']}/analyze").status_code == 404
         assert other.post("/calls", json={"rep_id": rep_id, "consent_confirmed": True}).status_code == 404
