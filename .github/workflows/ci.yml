@@ -67,5 +67,10 @@ jobs:
       - name: Build frontend
         run: npm run build
 
+      - name: Compile Cloudflare Pages API proxy
+        run: npx --yes wrangler@3.114.17 pages functions build functions --outfile "$RUNNER_TEMP/proxy.js"
+        env:
+          WRANGLER_SEND_METRICS: "false"
+
       - name: Audit production dependencies
         run: npm audit --omit=dev
